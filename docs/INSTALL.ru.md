@@ -32,15 +32,6 @@ apk update && apk add mihomo mihomo-metacubexd
 
 `sh install.sh --feed` делает то же самое и продолжает настройку конфига/сервиса. Дальнейшие обновления: `apk update && apk upgrade mihomo mihomo-metacubexd`. После такой установки переходите сразу к шагу 3 (конфиг).
 
-### LuCI-приложение (опционально)
-
-Если вы пользуетесь LuCI (веб-интерфейсом OpenWrt), небольшой сопутствующий пакет добавляет страницу *Services → Mihomo*: статус сервиса, кнопки start/stop/restart и автозапуска, ссылка на дашборд metacubexd и просмотр лога. Ставится из того же фида:
-
-```sh
-apk add luci-app-mihomo
-```
-
-Настройка прокси/правил остаётся в дашборде metacubexd или в `/etc/mihomo/config.yaml` — LuCI-страница покрывает только управление сервисом. Работает и при ручной установке (`apk add luci-app-mihomo-<version>-r1_<arch>.apk --allow-untrusted`).
 
 ## 0. Определите архитектуру
 
@@ -62,7 +53,7 @@ apk add luci-app-mihomo
 
 ## 1. Скачайте и перенесите файлы
 
-Скачайте три файла со [страницы релизов](https://github.com/sers88/mihomo-openwrt/releases) на компьютер и скопируйте на роутер:
+Скачайте два файла со [страницы релизов](https://github.com/sers88/mihomo-openwrt/releases) на компьютер и скопируйте на роутер:
 
 ```sh
 scp mihomo-*.apk mihomo-metacubexd-*.apk root@<ip-роутера>:/tmp/

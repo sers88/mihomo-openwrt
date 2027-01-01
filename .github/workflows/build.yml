@@ -58,18 +58,16 @@ jobs:
           has() { printf '%s\n' "$ASSETS" | grep -qxF "$1"; }
           if has "mihomo-${{ env.TAG }}-r1_${{ matrix.arch }}.apk"; then SKIP_MIHOMO=true; else SKIP_MIHOMO=false; fi
           if has "mihomo-metacubexd-${{ env.XD_TAG }}-r1_${{ matrix.arch }}.apk"; then SKIP_XD=true; else SKIP_XD=false; fi
-          if has "luci-app-mihomo-${{ env.TAG }}-r1_${{ matrix.arch }}.apk"; then SKIP_LUCI=true; else SKIP_LUCI=false; fi
           SKIP_BUILD=false
-          if [ "$SKIP_MIHOMO" = true ] && [ "$SKIP_XD" = true ] && [ "$SKIP_LUCI" = true ]; then
+          if [ "$SKIP_MIHOMO" = true ] && [ "$SKIP_XD" = true ]; then
             SKIP_BUILD=true
           fi
           {
             echo "SKIP_MIHOMO=$SKIP_MIHOMO"
             echo "SKIP_XD=$SKIP_XD"
-            echo "SKIP_LUCI=$SKIP_LUCI"
             echo "SKIP_BUILD=$SKIP_BUILD"
           } >> $GITHUB_ENV
-          echo "mihomo=$SKIP_MIHOMO metacubexd=$SKIP_XD luci=$SKIP_LUCI skip_all=$SKIP_BUILD"
+          echo "mihomo=$SKIP_MIHOMO metacubexd=$SKIP_XD skip_all=$SKIP_BUILD"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -131,8 +129,6 @@ jobs:
           sed -i "s/PKG_VERSION:=stable/PKG_VERSION:=${{ env.XD_TAG }}/g" package/net/mihomo-metacubexd/Makefile
           sed -i "s/PKG_HASH:=skip/PKG_HASH:=${{ env.XD_HASH }}/g" package/net/mihomo-metacubexd/Makefile
           cat package/net/mihomo-metacubexd/Makefile
-          sed -i 's/PKG_VERSION:=stable/PKG_VERSION:=${{ env.TAG }}/g' package/net/luci-app-mihomo/Makefile
-          cat package/net/luci-app-mihomo/Makefile
           if [ "$SKIP_MIHOMO" != "true" ]; then
             make package/net/mihomo/{download,check} FIXUP=1 V=s
             make package/net/mihomo/compile V=s
@@ -140,9 +136,6 @@ jobs:
           if [ "$SKIP_XD" != "true" ]; then
             make package/net/mihomo-metacubexd/{download,check} FIXUP=1 V=s
             make package/net/mihomo-metacubexd/compile V=s
-          fi
-          if [ "$SKIP_LUCI" != "true" ]; then
-            make package/net/luci-app-mihomo/compile V=s
           fi
 
           find bin/packages -name '*.apk' -exec sh -c 'mv "$1" "${1%.apk}_${{ matrix.arch }}.apk"' _ {} \;
@@ -156,7 +149,6 @@ jobs:
           name: ${{ env.PKG_NAME }}
           path: |
             sdk/bin/packages/*/*/mihomo*.apk
-            sdk/bin/packages/*/*/luci-app-mihomo*.apk
       - name: Read release.md and use it as a body of new release
         if: env.SKIP_BUILD != 'true'
         id: read_release
@@ -187,7 +179,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          KEEP="mihomo-${{ env.TAG }}-r1_${{ matrix.arch }}.apk mihomo-metacubexd-${{ env.XD_TAG }}-r1_${{ matrix.arch }}.apk luci-app-mihomo-${{ env.TAG }}-r1_${{ matrix.arch }}.apk"
+          KEEP="mihomo-${{ env.TAG }}-r1_${{ matrix.arch }}.apk mihomo-metacubexd-${{ env.XD_TAG }}-r1_${{ matrix.arch }}.apk"
           gh release view "v${{ env.TAG }}" --json assets --jq '.assets[].name' | while read -r a; do
             case "$a" in
               *_${{ matrix.arch }}.apk)
@@ -257,7 +249,6 @@ jobs:
             gh release download "v${TAG}" \
               --pattern "mihomo-${TAG}-r1_${arch}.apk" \
               --pattern "mihomo-metacubexd-${XD_TAG}-r1_${arch}.apk" \
-              --pattern "luci-app-mihomo-${TAG}-r1_${arch}.apk" \
               --dir "tmp-rel-${arch}" || true
             for f in "tmp-rel-${arch}"/*.apk; do
               [ -e "$f" ] || continue
@@ -269,8 +260,8 @@ jobs:
               base=$(basename "$f" "_${arch}.apk")
               cp "$f" "site/packages/$arch/${base}.apk"
             done
-            # Completeness: exact current versions of all three packages must be present
-            for pkg in "mihomo-${TAG}-r1.apk" "mihomo-metacubexd-${XD_TAG}-r1.apk" "luci-app-mihomo-${TAG}-r1.apk"; do
+            # Completeness: exact current versions of both packages must be present
+            for pkg in "mihomo-${TAG}-r1.apk" "mihomo-metacubexd-${XD_TAG}-r1.apk"; do
               if [ ! -f "site/packages/$arch/$pkg" ]; then
                 echo "Feed incomplete for $arch: missing $pkg" >&2
                 exit 1
@@ -402,12 +393,9 @@ jobs:
             cp /hostkeys/mihomo-openwrt.pem /etc/apk/keys/
             echo "https://sers88.github.io/mihomo-openwrt/packages/x86_64/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
             apk update
-            apk add mihomo mihomo-metacubexd luci-app-mihomo
+            apk add mihomo mihomo-metacubexd
             mihomo -v | head -n 2
             test -f /usr/share/mihomo/ui/index.html
-            test -f /usr/share/luci/menu.d/luci-app-mihomo.json
-            test -f /usr/share/luci/acl.d/luci-app-mihomo.json
-            test -f /www/luci-static/resources/view/mihomo.js
             echo FEED-TEST-OK
           '
 
